@@ -82,6 +82,7 @@ import {
   getAuditInvoiceEditorRow,
 } from '../lib/devFieldAuditDocs';
 import { companyPaymentMethodsForDocument } from '../lib/companyPaymentMethods';
+import { InvoiceSheetAbnKicker } from '../components/invoicing/InvoiceSheetAbnKicker';
 import {
   decideJobClientEmailSave,
   jobClientEmailRow,
@@ -1591,7 +1592,7 @@ export function InvoiceEditorModal({ invoice, presetClientId, defaultTaxRate, sm
               ) : null}
             </div>
             <div className="hub-invoice-banner">
-              <p className="hub-invoice-kicker">Tax invoice</p>
+              <InvoiceSheetAbnKicker abn={company?.abn} />
               <h2 className="hub-invoice-editor-title">{editorTitle}</h2>
               <p className="hub-invoice-banner-meta">
                 {invoiceListStatusLabel({ status: form.status, total: grandTotal, amount_paid: recordedPaid, due_date: form.due_date })}

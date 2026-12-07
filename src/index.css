@@ -4524,6 +4524,22 @@
     color: #5B6B7C;
   }
 
+  .hub-invoice-abn-nudge {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #5B6B7C;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .hub-invoice-abn-nudge-link {
+    color: #2E75B6;
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+
   .hub-invoice-editor-title {
     font-size: 36px;
     color: #0A2540;

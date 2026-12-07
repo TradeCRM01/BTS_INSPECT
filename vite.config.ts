@@ -16,6 +16,11 @@ export default defineConfig({
     environment: 'node',
     setupFiles: ['src/test/requestSignalStrip.ts'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'workers/**/*.test.ts'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'src/pages/invoiceSheetAbnNudge.webkit.playwright.test.ts',
+    ],
     env: {
       VITE_SUPABASE_URL: 'https://example.supabase.co',
       VITE_SUPABASE_ANON_KEY: 'test-anon-key',
