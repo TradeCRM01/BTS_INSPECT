@@ -7,7 +7,10 @@ import { createElement } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { LANDING_TRADE_LABELS } from '../lib/companyTrades';
 import { MarketingPage } from './MarketingPage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -264,6 +267,40 @@ describe('public landing seed frames', () => {
     expect(page).toContain('mt-6 md:mt-8');
     expect(page).toContain('Invoice the same job.');
     expect(page).toContain('Paperwork stays with the work.');
+  });
+});
+
+describe('public landing all-trades FAQ render', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('opens Which trades is it for? and lists LANDING_TRADE_LABELS on the live paragraph', async () => {
+    const user = userEvent.setup();
+    render(createElement(MemoryRouter, null, createElement(MarketingPage)));
+
+    const summary = screen.getByText('Which trades is it for?');
+    const details = summary.closest('details');
+    expect(details).toBeTruthy();
+    await user.click(summary);
+    if (details && !details.open) details.open = true;
+
+    const el = document.querySelector('[data-landing-trades]');
+    expect(el).toBeTruthy();
+    const text = (el!.textContent || '').replace(/\s+/g, ' ').trim();
+    expect(text).toContain('is for');
+    expect(text).toContain('crews');
+    expect(text).toContain('Painting');
+    expect(text).toContain('Landscaping');
+    expect(text).not.toContain('Other/General');
+    expect(text).not.toContain('share one source');
+
+    const listed = text.match(/is for\s+(.+?)\s+crews/i);
+    expect(listed?.[1]?.trim().length, 'LANDING_TRADE_LABELS must render as words').toBeGreaterThan(0);
+    expect(LANDING_TRADE_LABELS.length).toBeGreaterThan(0);
+    for (const label of LANDING_TRADE_LABELS) {
+      expect(text).toContain(label);
+    }
   });
 });
 

@@ -15,6 +15,46 @@ function q(partial: Omit<Question, 'id' | 'required'> & { required?: boolean }):
   return { required: false, ...partial };
 }
 
+export function orderedInspectionTemplatePacks(
+  packs: readonly InspectionTemplatePack[],
+  primaryTrade: string | null | undefined,
+): InspectionTemplatePack[] {
+  const electricalLead = primaryTrade === 'electrical';
+  return packs
+    .map((pack, index) => ({ pack, index }))
+    .sort((a, b) => {
+      const rank = (pack: InspectionTemplatePack) => {
+        const electrical = pack.suggestedRenderer === 'electrical_3000';
+        if (electricalLead) return electrical ? 0 : 1;
+        if (pack.id === 'site_photos' || pack.id === 'service_checklist') return 0;
+        if (electrical) return 2;
+        return 1;
+      };
+      const delta = rank(a.pack) - rank(b.pack);
+      return delta !== 0 ? delta : a.index - b.index;
+    })
+    .map(row => row.pack);
+}
+
+export function orderInspectionTemplates<T extends { report_renderer?: string | null }>(
+  rows: readonly T[],
+  primaryTrade: string | null | undefined,
+): T[] {
+  const electricalLead = primaryTrade === 'electrical';
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const rank = (item: T) => {
+        const electrical = item.report_renderer === 'electrical_3000';
+        if (electricalLead) return electrical ? 0 : 1;
+        return electrical ? 1 : 0;
+      };
+      const delta = rank(a.row) - rank(b.row);
+      return delta !== 0 ? delta : a.index - b.index;
+    })
+    .map(item => item.row);
+}
+
 export const INSPECTION_TEMPLATE_PACKS: InspectionTemplatePack[] = [
   {
     id: 'electrical_verification',

@@ -37,12 +37,12 @@ import {
 } from '../lib/companyLogo';
 import { CompanyLogoStripCrop } from '../lib/CompanyLogoStripCrop';
 import {
-  JOB_PACK_TEMPLATES,
   JOB_PACK_TRADES_HELP,
   JOB_PACK_TRADES_LABEL,
   parseCompanyTrades,
   type JobPackTradeKey,
 } from '../lib/jobPack';
+import { CompanyTradePicker } from '../components/company/CompanyTradePicker';
 import {
   COMPANY_DETAIL_FOCUS_ORDER,
   FIELD_SAVE_MISS,
@@ -2180,32 +2180,20 @@ export function CompanySettingsPage() {
             <label className="hub-company-row-label">Licence Number</label>
             <div className="hub-company-field">
               <input value={licenceNumber} onChange={e => setLicenceNumber(e.target.value)}
-                className={inputClass + ' font-mono'} placeholder="EL-12345" />
+                className={inputClass + ' font-mono'} placeholder="LIC-12345" />
             </div>
           </div>
           <div className="hub-company-row">
             <label className="hub-company-row-label">{JOB_PACK_TRADES_LABEL}</label>
             <div className="hub-company-field">
-              <div role="group" aria-label={JOB_PACK_TRADES_LABEL} className="flex flex-wrap gap-2">
-                {JOB_PACK_TEMPLATES.map(t => {
-                  const pressed = trades.includes(t.key);
-                  return (
-                    <button
-                      key={t.key}
-                      type="button"
-                      data-company-trade={t.key}
-                      aria-pressed={pressed}
-                      onClick={() => {
-                        setTrades(prev => (prev.includes(t.key) ? prev.filter(k => k !== t.key) : [...prev, t.key]));
-                        setTradesTouched(true);
-                      }}
-                      className={`min-h-[44px] px-3 rounded-md border text-sm ${pressed ? 'border-accent bg-accent/10 text-navy' : 'border-navy/20 text-navy'}`}
-                    >
-                      {t.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <CompanyTradePicker
+                trades={trades}
+                dataAttr="data-company-trade"
+                onToggle={key => {
+                  setTrades(prev => (prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]));
+                  setTradesTouched(true);
+                }}
+              />
               <p className="text-xs text-navy/70">{JOB_PACK_TRADES_HELP}</p>
             </div>
           </div>

@@ -111,12 +111,12 @@ export function ProfileSettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">Electrical Licence Number</label>
+              <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">Licence number</label>
               <input
                 value={licenceNumber}
                 onChange={e => setLicenceNumber(e.target.value)}
                 className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-md text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#2E75B6] focus:border-transparent font-mono"
-                placeholder="e.g. EL-12345"
+                placeholder="e.g. LIC-12345"
               />
             </div>
 

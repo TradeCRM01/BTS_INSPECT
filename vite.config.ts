@@ -20,6 +20,7 @@ export default defineConfig({
       '**/node_modules/**',
       '**/dist/**',
       'src/pages/invoiceSheetAbnNudge.webkit.playwright.test.ts',
+      'src/lib/allTradesViewport.playwright.test.ts',
     ],
     env: {
       VITE_SUPABASE_URL: 'https://example.supabase.co',

@@ -358,7 +358,7 @@ export function SupplierForm({ supplier, onClose, onSaved }: {
         <form onSubmit={handleSubmit} className="overlay-body">
           <Field label="Supplier / Business Name" required>
             <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-              className="form-input" placeholder="e.g. Electrical Wholesale Co." autoFocus />
+              className="form-input" placeholder="e.g. Trade Wholesale Co." autoFocus />
           </Field>
           <Field label="Contact Person">
             <input value={form.contact_person} onChange={e => setForm(f => ({ ...f, contact_person: e.target.value }))}

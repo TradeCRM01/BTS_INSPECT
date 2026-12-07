@@ -6,7 +6,8 @@ import { supabase } from '../lib/supabase';
 import type { TemplateSchema, Section, Question, QuestionType, LayoutMode, SignOffRole } from '../types/template';
 import { TemplateSchemaValidator } from '../types/template';
 import { showIfQuestionIds } from '../lib/conditionEval';
-import { INSPECTION_TEMPLATE_PACKS, clonePackSections, packMetaDefaults } from '../lib/inspectionTemplatePacks';
+import { INSPECTION_TEMPLATE_PACKS, clonePackSections, orderedInspectionTemplatePacks, packMetaDefaults } from '../lib/inspectionTemplatePacks';
+import { parseCompanyTrades } from '../lib/jobPack';
 import { AppShell } from '../components/layout/AppShell';
 import { TemplateAccessDenied } from '../components/layout/TemplateAccessDenied';
 import { canEditTemplates, canViewTemplates, TEMPLATE_DELETE_FAILED, throwIfNoRows } from '../lib/templateAccess';
@@ -39,7 +40,11 @@ export function TemplateEditorPage() {
   // Dedicated /templates/new route has no :id param — treat missing id as new
   const isNew = !id || id === 'new';
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, company } = useAuth();
+  const tradePacks = orderedInspectionTemplatePacks(
+    INSPECTION_TEMPLATE_PACKS,
+    parseCompanyTrades(company?.trades)[0],
+  );
   const canEdit = canEditTemplates(profile);
   const qc = useQueryClient();
 
@@ -647,7 +652,7 @@ export function TemplateEditorPage() {
                   <span className="text-[10px] font-semibold text-[#4A5568] uppercase tracking-wide">Trade packs</span>
                 </div>
                 <div className="space-y-1.5">
-                  {INSPECTION_TEMPLATE_PACKS.map(pack => (
+                  {tradePacks.map(pack => (
                     <button
                       key={pack.id}
                       type="button"
