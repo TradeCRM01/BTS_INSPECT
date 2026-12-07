@@ -20,4 +20,11 @@ describe('invoiceDocumentLabel', () => {
     expect(invoiceDocumentLabel('12345678901', 'sheet')).toBe('Tax invoice');
     expect(invoiceDocumentLabel('12 345 678 901', 'pdf')).toBe('TAX INVOICE');
   });
+
+  it('strips hyphens the same way company settings saves them', () => {
+    expect(companyHasPrintableAbn('12-345-678-901')).toBe(true);
+    expect(companyHasPrintableAbn('12-345-678-90')).toBe(false);
+    expect(invoiceDocumentLabel('12-345-678-901', 'sheet')).toBe('Tax invoice');
+    expect(invoiceDocumentLabel('12-345-678-901', 'pdf')).toBe('TAX INVOICE');
+  });
 });

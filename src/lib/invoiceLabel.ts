@@ -1,7 +1,7 @@
-/** ATO tax invoices need a supplier ABN. 11 digits after spaces is valid-looking. */
+/** ATO tax invoices need a supplier ABN. 11 digits after spaces/hyphens is valid-looking. */
 export function companyHasPrintableAbn(abn: string | null | undefined): boolean {
   if (typeof abn !== 'string') return false;
-  const digits = abn.replace(/ /g, '');
+  const digits = abn.replace(/[\s-]/g, '');
   return /^\d{11}$/.test(digits);
 }
 

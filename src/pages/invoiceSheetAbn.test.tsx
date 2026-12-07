@@ -55,6 +55,7 @@ describe('invoice sheet ABN label', () => {
     expect(container.querySelector('.hub-invoice-kicker')?.textContent).toBe('Invoice');
     const link = container.querySelector('.hub-invoice-abn-nudge-link') as HTMLAnchorElement | null;
     expect(link?.textContent).toBe('Add ABN');
+    expect(link?.getAttribute('href')).toBe('/settings/company#company-abn');
     expect(link?.getAttribute('href')).toBe(INVOICE_ABN_SETTINGS_HREF);
     expect(container.textContent).toContain(INVOICE_ABN_NUDGE_COPY);
   });
