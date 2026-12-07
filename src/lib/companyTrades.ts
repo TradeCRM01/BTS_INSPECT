@@ -29,7 +29,9 @@ export const COMPANY_TRADE_PICKER_OPTIONS = COMPANY_TRADE_OPTIONS.filter(
 
 export const COMPANY_TRADE_DEFAULT: PersistableCompanyTrade = 'general';
 
-export const LANDING_TRADE_LABELS: readonly string[] = COMPANY_TRADE_OPTIONS.map(option => option.label);
+export const LANDING_TRADE_LABELS: readonly string[] = COMPANY_TRADE_OPTIONS
+  .filter(option => option.value !== 'general')
+  .map(option => option.label);
 
 export const SAMPLE_BUSINESS_NAME = 'e.g. Acme Trade Services';
 

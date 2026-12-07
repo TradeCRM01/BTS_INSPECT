@@ -139,8 +139,8 @@ export function MarketingPage() {
               <p>
                 Any trade crew: plumbing, gas, drainage, carpentry, mechanical, electrical, maintenance.
               </p>
-              <p data-landing-trades="1" style={{ overflowWrap: 'anywhere' }}>
-                Trade pickers and the public list share one source: {LANDING_TRADE_LABELS.join(', ')}.
+              <p data-landing-trades="1">
+                {BRAND_NAME} is for {LANDING_TRADE_LABELS.join(', ')} crews. Any trade, not just one.
               </p>
             </details>
             <details>

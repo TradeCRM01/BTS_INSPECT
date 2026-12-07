@@ -6,7 +6,7 @@ import { AuthShell } from '../components/auth/AuthShell';
 import { useAuth } from '../contexts/AuthContext';
 import { preparePasswordAuth } from '../lib/authSessionGuard';
 import { CompanyTradePicker } from '../components/company/CompanyTradePicker';
-import { COMPANY_TRADE_DEFAULT, SAMPLE_BUSINESS_NAME, type PersistableCompanyTrade } from '../lib/companyTrades';
+import { SAMPLE_BUSINESS_NAME, type PersistableCompanyTrade } from '../lib/companyTrades';
 import { BRAND_NAME } from '../lib/brand';
 
 export function SignupPage() {
@@ -14,7 +14,7 @@ export function SignupPage() {
   const { user } = useAuth();
   const [name, setName] = useState('');
   const [companyName, setCompanyName] = useState('');
-  const [trades, setTrades] = useState<PersistableCompanyTrade[]>([COMPANY_TRADE_DEFAULT]);
+  const [trades, setTrades] = useState<PersistableCompanyTrade[]>([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);

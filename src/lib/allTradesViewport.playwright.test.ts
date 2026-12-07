@@ -1,3 +1,8 @@
+/**
+ * Run on mcr.microsoft.com/playwright:v1.48.2-jammy:
+ *   npx vitest run --config vitest.all-trades-viewport.config.ts
+ * WebKit launch failure is a FAIL. Never skip.
+ */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -14,28 +19,34 @@ process.env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = '1';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const widths = [320, 375, 390] as const;
+const shotWidths = [390, 1280] as const;
 
-function walkOverflow(selector: string) {
+function walkPageOverflow() {
   const innerWidth = window.innerWidth;
+  for (const details of document.querySelectorAll('details')) {
+    details.open = true;
+  }
   const overflow: Array<{ text: string; right: number; innerWidth: number }> = [];
-  const roots = [...document.querySelectorAll(selector)];
-  for (const root of roots) {
-    if (root instanceof HTMLDetailsElement) root.open = true;
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let node: Node | null;
-    while ((node = walker.nextNode())) {
-      const text = node.textContent?.replace(/\s+/g, ' ').trim();
-      if (!text) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const rect = range.getBoundingClientRect();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    const text = node.textContent?.replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) {
       if (rect.width < 1 || rect.height < 1) continue;
       if (rect.right > innerWidth + 0.5) {
         overflow.push({ text: text.slice(0, 80), right: rect.right, innerWidth });
       }
     }
   }
-  return overflow;
+  return {
+    overflow,
+    docScrollWidth: document.documentElement.scrollWidth,
+    bodyScrollWidth: document.body.scrollWidth,
+    innerWidth,
+  };
 }
 
 async function bundle(entry: string) {
@@ -61,13 +72,6 @@ async function bundle(entry: string) {
   return result.outputFiles[0].text;
 }
 
-const PICKER_CSS = `
-html, body { margin: 0; max-width: 100%; overflow-x: hidden; }
-[data-trade-picker] { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
-[data-trade-picker] button { max-width: 100%; overflow-wrap: anywhere; }
-[data-landing-trades], details p { overflow-wrap: anywhere; max-width: 100%; }
-`;
-
 function readLookCss() {
   const dist = join(root, 'dist/assets');
   if (existsSync(dist)) {
@@ -79,12 +83,12 @@ function readLookCss() {
 }
 
 function pageHtml(js: string, css: string) {
-  return `<!doctype html><html lang="en-AU"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><style>${css}\n${PICKER_CSS}</style></head><body><div id="root"></div><script>${js}</script></body></html>`;
+  return `<!doctype html><html lang="en-AU"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><style>${css}</style></head><body><div id="root"></div><script>${js}</script></body></html>`;
 }
 
 async function launchEngine(engineName: 'chromium' | 'webkit') {
   const errors: string[] = [];
-  for (const spec of ['playwright', 'playwright-core']) {
+  for (const spec of ['playwright', 'playwright-core'] as const) {
     try {
       const mod = await import(spec) as {
         chromium: { launch: (opts: object) => Promise<{ close: () => Promise<void>; newPage: (opts?: object) => Promise<PageLike> }> };
@@ -103,32 +107,29 @@ async function launchEngine(engineName: 'chromium' | 'webkit') {
 type PageLike = {
   goto: (url: string, opts?: object) => Promise<unknown>;
   waitForSelector: (sel: string, opts?: object) => Promise<unknown>;
-  evaluate: <T, A>(fn: (arg: A) => T, arg: A) => Promise<T>;
+  evaluate: <T>(fn: () => T) => Promise<T>;
   screenshot: (opts: object) => Promise<unknown>;
   close: () => Promise<void>;
 };
 
 describe('all-trades trade picker viewport walk', () => {
-  it('keeps text inside the viewport on landing, signup, and settings at 320/375/390 in Chromium and WebKit', async () => {
+  it('keeps text and document width inside the viewport on landing, signup, and settings at 320/375/390 in Chromium and WebKit', async () => {
     const css = readLookCss();
     const pages = [
       {
         name: 'landing',
         entry: 'src/pages/hfLand1.landing.entry.tsx',
         ready: 'h1.hub-marketing-display',
-        walk: '[data-landing-trades], details',
       },
       {
         name: 'signup',
         entry: 'src/pages/allTrades.signup.entry.tsx',
         ready: '[data-trade-picker="1"]',
-        walk: '[data-trade-picker="1"], form',
       },
       {
         name: 'settings',
         entry: 'src/pages/allTrades.settings.entry.tsx',
         ready: '[data-trade-picker="1"]',
-        walk: '[data-trade-picker="1"]',
       },
     ];
     const bundles = Object.fromEntries(
@@ -149,19 +150,15 @@ describe('all-trades trade picker viewport walk', () => {
             const tab = await browser.newPage({ viewport: { width, height: 844 } });
             await tab.goto(pathToFileURL(file).href, { waitUntil: 'domcontentloaded' });
             await tab.waitForSelector(page.ready, { timeout: 15_000 });
-            const overflow = await tab.evaluate(walkOverflow, page.walk);
-            if ((width === 390 || width === 1280) && engineName === 'chromium') {
-              await tab.screenshot({
-                path: join(artifacts, `w5-all-trades-${page.name}-${width}.png`),
-                fullPage: true,
-              });
-            }
-            expect(overflow, `${engineName} ${page.name} ${width}`).toEqual([]);
+            const measure = await tab.evaluate(walkPageOverflow);
+            expect(measure.overflow, `${engineName} ${page.name} ${width}`).toEqual([]);
+            expect(measure.docScrollWidth, `${engineName} ${page.name} ${width} document.scrollWidth`).toBeLessThanOrEqual(measure.innerWidth + 1);
+            expect(measure.bodyScrollWidth, `${engineName} ${page.name} ${width} body.scrollWidth`).toBeLessThanOrEqual(measure.innerWidth + 1);
             await tab.close();
           }
           if (engineName === 'chromium') {
-            for (const width of [390, 1280] as const) {
-              const tab = await browser.newPage({ viewport: { width, height: width === 1280 ? 800 : 844 } });
+            for (const width of shotWidths) {
+              const tab = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 800 } });
               await tab.goto(pathToFileURL(file).href, { waitUntil: 'domcontentloaded' });
               await tab.waitForSelector(page.ready, { timeout: 15_000 });
               await tab.screenshot({

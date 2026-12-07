@@ -3,11 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthShell } from '../components/auth/AuthShell';
 import { CompanyTradePicker } from '../components/company/CompanyTradePicker';
-import { COMPANY_TRADE_DEFAULT, SAMPLE_BUSINESS_NAME, type PersistableCompanyTrade } from '../lib/companyTrades';
+import { SAMPLE_BUSINESS_NAME, type PersistableCompanyTrade } from '../lib/companyTrades';
 import { BRAND_NAME } from '../lib/brand';
 
 function SignupTradeHarness() {
-  const [trades, setTrades] = useState<PersistableCompanyTrade[]>([COMPANY_TRADE_DEFAULT]);
+  const [trades, setTrades] = useState<PersistableCompanyTrade[]>([]);
   return (
     <AuthShell
       seoKey="signup"
