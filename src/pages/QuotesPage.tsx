@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { invalidateJobBillInvoicePreview } from '../lib/jobBillInvoicePreviewQuery';
 import { supabase } from '../lib/supabase';
@@ -118,6 +118,7 @@ import {
   type QuoteActionKey,
   type QuotesListSavePatch,
 } from '../lib/quoteNextAction';
+import { quoteHeaderPrimaryAction } from '../lib/quoteHeaderPrimaryAction';
 import {
   QUOTE_CHASE_FILTER,
   quoteChase,
@@ -1216,6 +1217,10 @@ export function QuoteEditorModal({ quote, presetClientId, defaultTaxRate, focusC
     invoice_id: invoiceId,
     job_status: quote?.job_status ?? null,
   }));
+  const headerPrimary = quoteHeaderPrimaryAction({
+    status: form.status,
+    job_id: form.job_id || quote?.job_id || null,
+  });
 
   const convertSectionRef = useRef<HTMLDivElement | null>(null);
   const convertTimesLive = useRef({ start_time: form.start_time, end_time: form.end_time });
@@ -1721,8 +1726,23 @@ export function QuoteEditorModal({ quote, presetClientId, defaultTaxRate, focusC
                 ) : 'Create invoice'}
               </button>
             )}
+            {headerPrimary === 'book' && (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => { closeMore(); void handleConvert(); }}
+                disabled={converting}
+              >
+                {converting ? 'Converting...' : 'Book job'}
+              </button>
+            )}
+            {headerPrimary === 'view-job' && next.key !== 'open_job' && (form.job_id || quote?.job_id) ? (
+              <Link className="ops-link" to={`/jobs/${form.job_id || quote?.job_id}`}>
+                View job
+              </Link>
+            ) : null}
             <details ref={moreRef} className="hub-quote-more">
-              <summary aria-label="More actions">
+              <summary aria-label="More">
                 <MoreHorizontal size={18} />
               </summary>
               <div className="hub-quote-more-menu" role="menu">
@@ -1801,6 +1821,16 @@ export function QuoteEditorModal({ quote, presetClientId, defaultTaxRate, focusC
                     Open job
                   </button>
                 )}
+                {headerPrimary === 'view-job' && next.key === 'open_job' && (form.job_id || quote?.job_id) ? (
+                  <Link
+                    className="ops-link"
+                    role="menuitem"
+                    to={`/jobs/${form.job_id || quote?.job_id}`}
+                    onClick={() => closeMore()}
+                  >
+                    View job
+                  </Link>
+                ) : null}
                 {next.key === 'invoice' && (
                   <button
                     type="button"
