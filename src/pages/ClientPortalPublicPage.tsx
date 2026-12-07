@@ -16,6 +16,7 @@ import {
   portalErrorCard,
   shouldRetryPortalQuery,
 } from '../lib/clientPortalFetch';
+import { invoiceDocumentLabel } from '../lib/invoiceLabel';
 
 type PortalCompany = {
   name: string;
@@ -463,6 +464,7 @@ export function ClientPortalPublicPage() {
             <div key={inv.id} className="portal-invoice-block">
               <div className="portal-row portal-row-split">
                 <div>
+                  <p className="portal-kicker">{invoiceDocumentLabel(data.company?.abn, 'sheet')}</p>
                   <p className="portal-row-ref">{invoiceRef}</p>
                   <p className="portal-muted">{portalInvoiceStatusLabel(inv.status)}</p>
                   {inv.due_date && portalStatusKey(inv.status) !== 'paid' ? (

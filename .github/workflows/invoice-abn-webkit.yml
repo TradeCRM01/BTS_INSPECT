@@ -1,0 +1,20 @@
+name: Invoice ABN nudge WebKit
+
+on:
+  pull_request:
+  push:
+    branches: [main, cursor/w1-invoice-abn-label-f6de]
+
+jobs:
+  webkit:
+    if: github.repository == 'TradeCRM01/BTS_INSPECT'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.48.2-jammy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: npm ci
+      - name: WebKit text-past-viewport
+        run: npx vitest run -c vitest.invoice-abn-webkit.config.ts --maxWorkers=1
