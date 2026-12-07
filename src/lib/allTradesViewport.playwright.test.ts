@@ -150,6 +150,25 @@ describe('all-trades trade picker viewport walk', () => {
             const tab = await browser.newPage({ viewport: { width, height: 844 } });
             await tab.goto(pathToFileURL(file).href, { waitUntil: 'domcontentloaded' });
             await tab.waitForSelector(page.ready, { timeout: 15_000 });
+            if (page.name === 'landing') {
+              const landingTrades = await tab.evaluate(() => {
+                const details = [...document.querySelectorAll('details')].find((node) =>
+                  (node.querySelector('summary')?.textContent || '').includes('Which trades is it for?'),
+                );
+                if (details) details.open = true;
+                const el = document.querySelector('[data-landing-trades]');
+                return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : null;
+              });
+              expect(landingTrades, `${engineName} landing [data-landing-trades]`).toBeTruthy();
+              expect(landingTrades).toContain('is for');
+              expect(landingTrades).toContain('crews');
+              expect(landingTrades).toContain('Painting');
+              expect(landingTrades).toContain('Landscaping');
+              expect(landingTrades).not.toContain('Other/General');
+              expect(landingTrades).not.toContain('share one source');
+              const listed = landingTrades!.match(/is for\s+(.+?)\s+crews/i);
+              expect(listed?.[1]?.trim().length, `${engineName} landing trade words`).toBeGreaterThan(0);
+            }
             const measure = await tab.evaluate(walkPageOverflow);
             expect(measure.overflow, `${engineName} ${page.name} ${width}`).toEqual([]);
             expect(measure.docScrollWidth, `${engineName} ${page.name} ${width} document.scrollWidth`).toBeLessThanOrEqual(measure.innerWidth + 1);

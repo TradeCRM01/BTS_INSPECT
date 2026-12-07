@@ -65,6 +65,11 @@ describe('company trade list single source', () => {
 });
 
 describe('all-trades copy guards', () => {
+  it('fails if a sample business name is electrical-only', () => {
+    expect(SAMPLE_BUSINESS_NAME).not.toMatch(/Sparky/i);
+    expect(SAMPLE_BUSINESS_NAME).not.toMatch(/Acme Electrical/i);
+  });
+
   it('fails if Acme Electrical or a new-company electrical default reappears', () => {
     const clients = src('src/pages/ClientsPage.tsx');
     const signup = src('src/pages/SignupPage.tsx');
