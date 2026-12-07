@@ -103,6 +103,18 @@ import { DEFAULT_TAX_RATE } from '../lib/gst';
 import { effectiveInvoiceStatus } from '../lib/invoiceStatus';
 import { jobInvoiceActionFlags, jobOpenNext, pickJobDraftToSend } from '../lib/jobNextAction';
 import {
+  JOB_MARK_DONE_ERROR,
+  JOB_MARK_DONE_LABEL,
+  JOB_VISIT_LEFT_PLACEHOLDER,
+  jobBackToToast,
+  jobMarkDoneVisitToast,
+  jobMarkedDoneToast,
+  jobSheetMarkDone,
+  markDoneUndoTarget,
+  visitPostCompletesJob,
+  visitPostedStillOpenToast,
+} from '../lib/jobSheetChrome';
+import {
   JOB_CLIENT_ATTACH_NO_CLIENTS,
   JOB_CLIENT_ATTACH_PLACEHOLDER,
   attachJobClient,
@@ -443,6 +455,29 @@ function lookJobTimesheets(jobId: string): JobTimesheet[] {
 function visitNotesLookOn(): boolean {
   const look = lookSearchParam();
   return look === VISIT_NOTES_LOOK || look === JOB_PHOTOS_LOOK;
+}
+
+const MARK_DONE_LOOK = 'mark-done';
+const MARK_DONE_JHA_LOOK = 'mark-done-jha';
+const MARK_DONE_LOOK_TITLE = 'Front fence and gates';
+const MARK_DONE_LOOK_DETAIL = 'Hang the gates, paint the posts, and tidy the site.';
+
+function markDoneLookOn(): boolean {
+  const look = lookSearchParam();
+  return look === MARK_DONE_LOOK || look === MARK_DONE_JHA_LOOK;
+}
+
+function markDonePaperLookOn(): boolean {
+  return lookSearchParam() === MARK_DONE_LOOK;
+}
+
+function lookMarkDoneStatus(): JobStatus | null {
+  if (!markDoneLookOn()) return null;
+  try {
+    const raw = sessionStorage.getItem('grafter-mark-done-status');
+    if (raw === 'scheduled' || raw === 'in_progress' || raw === 'completed' || raw === 'cancelled') return raw;
+  } catch { /* ignore */ }
+  return null;
 }
 
 function lookGalleryPhoto(args: {
@@ -1613,6 +1648,10 @@ export function JobDetailPage() {
   const [zeroLabourConfirmCount, setZeroLabourConfirmCount] = useState(0);
   const [zeroLabourConfirmSell, setZeroLabourConfirmSell] = useState<import('../lib/hoursToJobBill').LabourSellResolution | null>(null);
   const [pendingInvoiceExtra, setPendingInvoiceExtra] = useState(false);
+  const visitPostMeta = useRef<{ outcome: VisitUpdateOutcome | null; statusAtSubmit: JobStatus | undefined }>({
+    outcome: null,
+    statusAtSubmit: undefined,
+  });
   const visitPhotoRef = useRef<HTMLInputElement>(null);
   const visitGalleryRef = useRef<HTMLInputElement>(null);
   const visitAttachSeq = useRef(0);
@@ -1659,6 +1698,13 @@ export function JobDetailPage() {
               address: '42 Harbour Esplanade, Brisbane QLD 4000',
             } : {}),
             ...(p307 === 'agree' || p307 === 'reuse' ? { assigned_team: [] } : {}),
+            ...(markDoneLookOn() ? {
+              title: MARK_DONE_LOOK_TITLE,
+              description: MARK_DONE_LOOK_DETAIL,
+              status: lookMarkDoneStatus() ?? 'scheduled',
+              scheduled_date: '2027-03-15',
+              ...(lookSearchParam() === MARK_DONE_JHA_LOOK ? { assigned_team: [] as string[] } : {}),
+            } : {}),
           } as Job;
         }
         return mock as Job;
@@ -1811,6 +1857,15 @@ export function JobDetailPage() {
   const { data: inspections, isPending: inspectionsPending, isError: inspectionsError, refetch: refetchInspections } = useQuery<JobInspection[]>({
     queryKey: ['job-inspections', id, job?.inspection_id],
     queryFn: async () => {
+      if (markDonePaperLookOn()) {
+        return [{
+          id: 'look-mark-done-insp',
+          status: 'issued',
+          started_at: '2026-12-08T00:00:00.000Z',
+          template_snapshot: { name: 'Site check' },
+          crm_job_id: id,
+        }] as JobInspection[];
+      }
       const empty = getAuditEmptyList();
       if (empty) return empty as JobInspection[];
       const { data, error } = await supabase
@@ -1873,6 +1928,16 @@ export function JobDetailPage() {
   const { data: jhas, isPending: jhasPending, isError: jhasError, refetch: refetchJhas } = useQuery<JobJha[]>({
     queryKey: ['job-jhas', id],
     queryFn: async () => {
+      if (markDonePaperLookOn()) {
+        return [{
+          id: 'look-mark-done-jha',
+          status: 'published',
+          report_number: '1',
+          created_at: '2026-12-08T00:00:00.000Z',
+          template_snapshot: { name: 'Site work' },
+          meta: {},
+        }] as JobJha[];
+      }
       const empty = getAuditEmptyList();
       if (empty) return empty as JobJha[];
       const { data, error } = await supabase
@@ -1984,6 +2049,7 @@ export function JobDetailPage() {
         }] as JobTimesheet[];
       }
       if (jobHoursLookOn()) return lookJobTimesheets(id!);
+      if (markDoneLookOn()) return [];
       if (isDevFieldAuditAuth() && id) {
         const auditEntries = getAuditTimesheetEntries();
         if (auditEntries) {
@@ -2354,13 +2420,16 @@ export function JobDetailPage() {
 
   const postVisitNote = useMutation({
     mutationFn: async () => {
+      const outcome = visitDraft.outcome;
+      const statusAtSubmit = job?.status;
+      visitPostMeta.current = { outcome, statusAtSubmit };
       const note = await postJobVisitNote({
         jobId: job?.id,
         companyId: profile?.company_id,
         authorId: profile?.id,
         authorName: profile?.name,
         sections: visitUpdateSections(visitDraft),
-        outcome: visitDraft.outcome,
+        outcome,
         photoCount: visitPhotos.length,
       });
       let failed = 0;
@@ -2376,7 +2445,7 @@ export function JobDetailPage() {
       }
       return { failed, note };
     },
-    onSuccess: ({ failed, note }) => {
+    onSuccess: async ({ failed, note }) => {
       queryClient.setQueryData<JobVisitNote[]>(['job-visit-notes', id], prev =>
         visitNotesAfterPost(prev, note),
       );
@@ -2386,8 +2455,17 @@ export function JobDetailPage() {
       setVisitPhotos([]);
       if (visitPhotoRef.current) visitPhotoRef.current.value = '';
       if (visitGalleryRef.current) visitGalleryRef.current.value = '';
-      const toast = jobVisitNotePostToast();
-      showToast(toast.message, toast.kind);
+      const { outcome, statusAtSubmit } = visitPostMeta.current;
+      if (visitPostCompletesJob(outcome, statusAtSubmit)) {
+        try {
+          await markJobDone.mutateAsync({ toast: 'visit' });
+        } catch {
+          showToast(visitPostedStillOpenToast(statusAtSubmit!), 'info');
+        }
+      } else {
+        const toast = jobVisitNotePostToast();
+        showToast(toast.message, toast.kind);
+      }
       if (failed > 0) {
         showToast(
           failed === 1 ? '1 photo failed to upload' : `${failed} photos failed to upload`,
@@ -2430,16 +2508,83 @@ export function JobDetailPage() {
     onError: (e: Error) => showToast(e.message, 'info'),
   });
 
+  const invalidateJobStatusKeys = () => {
+    queryClient.invalidateQueries({ queryKey: ['job', id] });
+    queryClient.invalidateQueries({ queryKey: ['jobs-all'] });
+    queryClient.invalidateQueries({ queryKey: ['jobs'] });
+  };
+
+  const writeJobStatus = async (status: JobStatus) => {
+    const { error } = await supabase
+      .from('jobs').update({ status, updated_at: new Date().toISOString() }).eq('id', id!);
+    if (error) throw error;
+    if (markDoneLookOn()) {
+      try { sessionStorage.setItem('grafter-mark-done-status', status); } catch { /* ignore */ }
+    }
+  };
+
+  const restoreJobStatus = async (prev: JobStatus) => {
+    const target = markDoneUndoTarget(prev);
+    try {
+      await writeJobStatus(target);
+      invalidateJobStatusKeys();
+      showToast(jobBackToToast(target), 'success');
+    } catch {
+      showToast("Couldn't undo. The job is still done.", 'info');
+    }
+  };
+
+  type MarkJobDoneToast = 'marked' | 'visit' | 'silent';
+
+  const markJobDone = useMutation({
+    mutationFn: async (_input: { toast: MarkJobDoneToast }) => {
+      await writeJobStatus('completed');
+    },
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ['job', id] });
+      const prevJob = queryClient.getQueryData<Job>(['job', id]);
+      const prev = prevJob?.status;
+      if (prevJob) {
+        queryClient.setQueryData<Job>(['job', id], { ...prevJob, status: 'completed' });
+      }
+      return { prev, prevJob };
+    },
+    onError: (_err, input, ctx) => {
+      if (ctx?.prevJob) queryClient.setQueryData(['job', id], ctx.prevJob);
+      if (input.toast === 'marked') showToast(JOB_MARK_DONE_ERROR, 'info');
+    },
+    onSuccess: (_data, input, ctx) => {
+      invalidateJobStatusKeys();
+      const prev = ctx?.prev;
+      if (!prev || input.toast === 'silent') return;
+      const undo = { label: 'Undo', onClick: () => { void restoreJobStatus(prev); } };
+      if (input.toast === 'visit') {
+        const toast = jobMarkDoneVisitToast();
+        showToast(toast.message, toast.kind, undo);
+        return;
+      }
+      const toast = jobMarkedDoneToast();
+      showToast(toast.message, toast.kind, undo);
+    },
+  });
+
   const updateStatus = useMutation({
     mutationFn: async (status: JobStatus) => {
-      const { error } = await supabase
-        .from('jobs').update({ status, updated_at: new Date().toISOString() }).eq('id', id!);
-      if (error) throw error;
+      await writeJobStatus(status);
+    },
+    onMutate: async (status) => {
+      await queryClient.cancelQueries({ queryKey: ['job', id] });
+      const prevJob = queryClient.getQueryData<Job>(['job', id]);
+      if (prevJob) {
+        queryClient.setQueryData<Job>(['job', id], { ...prevJob, status });
+      }
+      return { prevJob };
+    },
+    onError: (_err, _status, ctx) => {
+      if (ctx?.prevJob) queryClient.setQueryData(['job', id], ctx.prevJob);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['job', id] });
-      queryClient.invalidateQueries({ queryKey: ['jobs-all'] });
-      queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      invalidateJobStatusKeys();
     },
   });
 
@@ -3093,14 +3238,16 @@ export function JobDetailPage() {
         @media (max-width: 639px) {
           .hub-jobs.is-record-open .hub-jobs-sheet-body .hub-jobs-tools {
             flex-direction: row;
-            flex-wrap: nowrap;
-            align-items: center;
+            flex-wrap: wrap;
+            align-items: stretch;
           }
           .hub-jobs.is-record-open .hub-jobs-sheet-body .hub-jobs-tools .btn-primary,
+          .hub-jobs.is-record-open .hub-jobs-sheet-body .hub-jobs-tools .btn-secondary,
           .hub-jobs.is-record-open .hub-jobs-sheet-body .hub-jobs-tools .ops-next-control-block {
-            flex: 1 1 auto;
+            flex: 1 1 calc(50% - 8px);
             width: auto;
             min-width: 0;
+            min-height: 44px;
           }
           .hub-jobs.is-record-open .hub-jobs-tools-overflow {
             margin-left: auto;
@@ -3233,9 +3380,15 @@ export function JobDetailPage() {
             <h1 className="hub-jobs-hero">{job.title}</h1>
             <select
               value={job.status}
-              onChange={e => updateStatus.mutate(e.target.value as JobStatus)}
+              onChange={e => {
+                const nextStatus = e.target.value as JobStatus;
+                if (nextStatus === job.status) return;
+                if (nextStatus === 'completed') markJobDone.mutate({ toast: 'marked' });
+                else updateStatus.mutate(nextStatus);
+              }}
               className="hub-jobs-status-whisper"
               aria-label="Job status"
+              data-status={job.status}
             >
               {(Object.keys(JOB_STATUS_LABELS) as JobStatus[]).map(s => (
                 <option key={s} value={s}>{JOB_STATUS_LABELS[s]}</option>
@@ -3243,9 +3396,29 @@ export function JobDetailPage() {
             </select>
 
             {(() => {
-              const nextTools = (
-                <div className="hub-jobs-tools">
-                  {headerPrimaryHeld ? (
+              const markDoneRole = jobSheetMarkDone(job.status, next, {
+                held: headerPrimaryHeld,
+              });
+              const nextBtnClass = markDoneRole === 'primary'
+                ? 'btn-secondary'
+                : 'btn-primary ops-next-control-block';
+              const markDoneBtn = markDoneRole ? (
+                <button
+                  type="button"
+                  className={markDoneRole === 'primary' ? 'btn-primary ops-next-control-block' : 'btn-secondary'}
+                  disabled={markJobDone.isPending}
+                  aria-busy={markJobDone.isPending ? true : undefined}
+                  data-mark-done={markDoneRole}
+                  onClick={() => {
+                    if (markJobDone.isPending) return;
+                    markJobDone.mutate({ toast: 'marked' });
+                  }}
+                >
+                  <CheckCircle2 size={18} />
+                  {JOB_MARK_DONE_LABEL}
+                </button>
+              ) : null;
+              const nextControl = headerPrimaryHeld ? (
                     <button
                       type="button"
                       className="btn-primary ops-next-control-block"
@@ -3256,11 +3429,11 @@ export function JobDetailPage() {
                       <span className="skeleton inline-block h-4 w-24 rounded bg-white/30" />
                     </button>
                   ) : next.key === 'inspect' && !arrivingPrimary ? (
-                    <Link to={inspectHref} className="btn-primary ops-next-control-block" title={next.detail}>{nextLabel}</Link>
+                    <Link to={inspectHref} className={nextBtnClass} title={next.detail}>{nextLabel}</Link>
                   ) : next.key !== 'none' || arrivingPrimary ? (
                     <button
                       type="button"
-                      className="btn-primary ops-next-control-block"
+                      className={nextBtnClass}
                       title={next.detail}
                       disabled={nextBusy}
                       aria-busy={invoiceNextBusy ? true : undefined}
@@ -3275,10 +3448,23 @@ export function JobDetailPage() {
                     </button>
                   ) : (
                     <>
-                      <button type="button" className="btn-primary ops-next-control-block" onClick={openPostUpdate}>
+                      <button type="button" className={nextBtnClass} onClick={openPostUpdate}>
                         Post update
                       </button>
                       <span className="ops-next-control-done">{nextLabel}</span>
+                    </>
+                  );
+              const nextTools = (
+                <div className="hub-jobs-tools">
+                  {markDoneRole === 'primary' ? (
+                    <>
+                      {markDoneBtn}
+                      {nextControl}
+                    </>
+                  ) : (
+                    <>
+                      {nextControl}
+                      {markDoneBtn}
                     </>
                   )}
                 </div>
@@ -4004,7 +4190,7 @@ export function JobDetailPage() {
                   rows={2}
                   data-visit-section="left"
                   aria-label="What's left to do"
-                  placeholder="e.g. Label the board and tidy the run next visit."
+                  placeholder={JOB_VISIT_LEFT_PLACEHOLDER}
                   value={visitDraft.left}
                   onChange={typeVisitText('left')}
                 />
