@@ -12,6 +12,8 @@ import type { TemplateSchema } from '../types/template';
 import { ChevronLeft, Play, Zap, LayoutTemplate, Link2, Briefcase } from 'lucide-react';
 import { resolveInspectionLaunch } from '../lib/inspectionJobLink';
 import { getAuditInspection, getAuditJob, getAuditTemplates } from '../lib/devFieldAuditDocs';
+import { orderInspectionTemplates } from '../lib/inspectionTemplatePacks';
+import { parseCompanyTrades } from '../lib/jobPack';
 
 export function NewInspectionPage() {
   const navigate = useNavigate();
@@ -19,7 +21,8 @@ export function NewInspectionPage() {
   const preSelectedId = searchParams.get('templateId');
   const jobIdParam = searchParams.get('jobId');
   const crmJobIdParam = searchParams.get('crmJobId');
-  const { profile } = useAuth();
+  const { profile, company } = useAuth();
+  const primaryTrade = parseCompanyTrades(company?.trades)[0];
   const canEdit = canEditTemplates(profile);
 
   const [selectedTemplateId, setSelectedTemplateId] = useState(preSelectedId ?? '');
@@ -274,7 +277,7 @@ export function NewInspectionPage() {
           <div className="px-4 py-4 border-b border-[#E5E7EB]">
             <label className="block text-sm font-medium text-[#1A1A1A] mb-2">Inspection Template</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {templates?.map(t => (
+              {orderInspectionTemplates(templates ?? [], primaryTrade).map(t => (
                 <button
                   key={t.id}
                   onClick={() => setSelectedTemplateId(t.id)}

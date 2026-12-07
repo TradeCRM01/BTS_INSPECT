@@ -15,7 +15,9 @@ interface SignupRequest {
   trades?: string[];
 }
 
+/** Must match persistable keys in src/lib/companyTrades.ts and companies_trades_known. */
 const KNOWN_TRADES = ["plumbing", "electrical", "hvac", "carpentry", "general"];
+const DEFAULT_TRADE = "general";
 
 async function findAuthUserByEmail(
   adminClient: ReturnType<typeof createClient>,
@@ -43,9 +45,12 @@ Deno.serve(async (req: Request) => {
 
     const { email, password, name } = payload;
     const companyName = (payload.company_name || "").trim() || `${name.trim()}'s company`;
-    const trades = Array.isArray(payload.trades)
-      ? [...new Set(payload.trades.filter((t) => KNOWN_TRADES.includes(t)))]
-      : [];
+    const trades = (() => {
+      const picked = Array.isArray(payload.trades)
+        ? [...new Set(payload.trades.filter((t) => KNOWN_TRADES.includes(t)))]
+        : [];
+      return picked.length > 0 ? picked : [DEFAULT_TRADE];
+    })();
 
     if (!email || !password || !name) {
       throw new Error("Missing required fields");

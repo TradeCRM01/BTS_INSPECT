@@ -677,7 +677,7 @@ export function ClientForm({ client, onClose, onSaved, openedFromJob = false, pr
           <div className="overlay-form-grid">
             <Field label="Client / Business Name" htmlFor="client-form-name" required error={fieldErrors.name}>
               <input id="client-form-name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                className={fieldErrors.name ? 'form-input field-inline-invalid' : 'form-input'} placeholder="e.g. Acme Electrical" autoFocus
+                className={fieldErrors.name ? 'form-input field-inline-invalid' : 'form-input'} placeholder="e.g. Acme Trade Services" autoFocus
                 aria-invalid={fieldErrors.name ? true : undefined} aria-describedby={fieldErrors.name ? 'client-form-name-error' : undefined} />
             </Field>
             <Field label="Contact Person">

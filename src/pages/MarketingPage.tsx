@@ -3,6 +3,7 @@ import { BrandLockup } from '../components/brand/BrandLockup';
 import { BRAND_NAME } from '../lib/brand';
 import { usePublicDocumentHead } from '../lib/publicSeo';
 import { PublicLegalLinks } from '../components/legal/PublicLegalLinks';
+import { LANDING_TRADE_LABELS } from '../lib/companyTrades';
 
 /** Demo-seed job on the public home frames. One time string for the card and the board. */
 const LANDING_SEED_JOB = {
@@ -137,6 +138,9 @@ export function MarketingPage() {
               <summary>Which trades is it for?</summary>
               <p>
                 Any trade crew: plumbing, gas, drainage, carpentry, mechanical, electrical, maintenance.
+              </p>
+              <p data-landing-trades="1" style={{ overflowWrap: 'anywhere' }}>
+                Trade pickers and the public list share one source: {LANDING_TRADE_LABELS.join(', ')}.
               </p>
             </details>
             <details>
