@@ -16,6 +16,7 @@ import {
   priceBookCodeFromLookup,
   type PriceBookCodeLookup,
 } from '../../lib/priceBookItemCodesForLines';
+import { invoiceDocumentLabel } from '../../lib/invoiceLabel';
 
 export function formatCommercialPdfLineAmount(line: LineForGst): string {
   return formatMoney(commercialPdfLineAmount(line));
@@ -251,9 +252,9 @@ function commercialStyles(colors: PdfColors, kind: CommercialDocKind) {
   });
 }
 
-function kindLabel(kind: CommercialDocKind): string {
+export function commercialKindLabel(kind: CommercialDocKind, abn?: string | null): string {
   if (kind === 'quote') return 'QUOTATION';
-  if (kind === 'invoice') return 'TAX INVOICE';
+  if (kind === 'invoice') return invoiceDocumentLabel(abn, 'pdf');
   return 'PURCHASE ORDER';
 }
 
@@ -298,7 +299,7 @@ export function CommercialDocumentPdf({ data }: { data: CommercialPdfData }) {
             </View>
           </View>
           <View style={s.docMeta}>
-            <Text style={s.docTitle}>{kindLabel(data.kind)}</Text>
+            <Text style={s.docTitle}>{commercialKindLabel(data.kind, company.abn)}</Text>
             <Text style={s.docNumber}>{data.docNumber}</Text>
             <Text style={s.metaRow}>{data.dateLabel}: {data.dateValue}</Text>
             {data.secondaryLabel && data.secondaryValue ? (
@@ -435,7 +436,7 @@ export function CommercialDocumentPdf({ data }: { data: CommercialPdfData }) {
         ) : null}
 
         <View style={s.footer} fixed>
-          <Text style={s.footerText}>{company.name} — {kindLabel(data.kind).toLowerCase()}</Text>
+          <Text style={s.footerText}>{company.name} — {commercialKindLabel(data.kind, company.abn).toLowerCase()}</Text>
           <Text
             style={s.footerText}
             render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`}
