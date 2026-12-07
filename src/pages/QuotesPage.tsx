@@ -1674,7 +1674,7 @@ export function QuoteEditorModal({ quote, presetClientId, defaultTaxRate, focusC
       )}
     >
         <div className="hub-quote-toolbar">
-          <div className="hub-quote-editor-act flex-wrap">
+          <div className="hub-quote-editor-act">
             {next.key === 'add_email' && (
               <button
                 type="button"
@@ -1736,7 +1736,7 @@ export function QuoteEditorModal({ quote, presetClientId, defaultTaxRate, focusC
                 {converting ? 'Converting...' : 'Book job'}
               </button>
             )}
-            {headerPrimary === 'view-job' && (form.job_id || quote?.job_id) ? (
+            {headerPrimary === 'view-job' && next.key !== 'open_job' && (form.job_id || quote?.job_id) ? (
               <Link className="ops-link" to={`/jobs/${form.job_id || quote?.job_id}`}>
                 View job
               </Link>
@@ -1821,6 +1821,16 @@ export function QuoteEditorModal({ quote, presetClientId, defaultTaxRate, focusC
                     Open job
                   </button>
                 )}
+                {headerPrimary === 'view-job' && next.key === 'open_job' && (form.job_id || quote?.job_id) ? (
+                  <Link
+                    className="ops-link"
+                    role="menuitem"
+                    to={`/jobs/${form.job_id || quote?.job_id}`}
+                    onClick={() => closeMore()}
+                  >
+                    View job
+                  </Link>
+                ) : null}
                 {next.key === 'invoice' && (
                   <button
                     type="button"

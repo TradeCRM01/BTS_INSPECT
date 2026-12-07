@@ -8,7 +8,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../components/ui/Toast';
 import { QuoteEditorModal } from './QuotesPage';
-import type { QuoteWithDetails } from '../types/fsm';
+import type { QuoteStatus, QuoteWithDetails } from '../types/fsm';
+
+type QuoteEditorRow = QuoteWithDetails & {
+  invoice_id: string | null;
+  job_status: string | null;
+  client_email?: string | null;
+};
 
 const { chain } = vi.hoisted(() => {
   function rowsFor(table: string) {
@@ -95,14 +101,16 @@ function providers(node: ReactNode) {
   );
 }
 
-function quoteRow(overrides: Partial<QuoteWithDetails> & { invoice_id?: string | null; job_status?: string | null } = {}) {
-  return {
+function quoteRow(
+  overrides: Partial<QuoteEditorRow> = {},
+): QuoteEditorRow {
+  const row: QuoteEditorRow = {
     id: 'q-accepted',
     company_id: 'co-1',
     quote_number: 12,
     client_id: 'cl-1',
     job_id: null,
-    status: 'accepted',
+    status: 'accepted' satisfies QuoteStatus,
     description: 'Site works',
     scope_of_works: 'Labour on site.',
     line_items: [{ description: 'Labour', quantity: 1, unit_price: 100 }],
@@ -124,8 +132,10 @@ function quoteRow(overrides: Partial<QuoteWithDetails> & { invoice_id?: string |
     job_title: null,
     job_address: null,
     invoice_id: null,
+    job_status: null,
     ...overrides,
   };
+  return row;
 }
 
 async function flush() {
